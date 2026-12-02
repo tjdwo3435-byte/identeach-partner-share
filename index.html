@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>아이덴티치 협력업체 일정</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.css">
+<link rel="stylesheet" href="tokens.css">
+<style>
+  body { background: var(--c-bg-canvas); }
+  .page { max-width: var(--w-reading); margin: 0 auto; padding: var(--s-8) var(--s-5) 120px; }
+  .from { font-size: var(--t7-size); line-height: var(--t7-lh); color: var(--c-text-caption); margin: 0 0 var(--s-2); }
+  h1 { font-size: var(--t1-size); line-height: var(--t1-lh); font-weight: var(--t1-w); color: var(--c-text-strong); margin: 0 0 var(--s-2); letter-spacing: -0.02em; }
+  .lead { color: var(--c-text-mute); margin: 0 0 var(--s-6); }
+  .card { background: var(--c-bg); border-radius: var(--r-xl); padding: var(--s-6); margin-bottom: var(--s-4); }
+  h2 { font-size: var(--t3-size); line-height: var(--t3-lh); font-weight: var(--t3-w); color: var(--c-text-strong); margin: 0 0 var(--s-4); letter-spacing: -0.018em; }
+  .row { display: flex; justify-content: space-between; gap: var(--s-4); padding: var(--s-3) 0; }
+  .row + .row { border-top: 1px solid var(--c-line); }
+  .row .k { flex: none; color: var(--c-text-mute); }
+  .row .v { color: var(--c-text-strong); font-weight: 600; text-align: right; }
+  .row .v.wait { color: var(--c-text-mute); font-weight: 400; }
+  .row .v a { color: var(--c-primary); text-decoration: none; }
+  .badge { display: inline-block; height: 24px; line-height: 24px; padding: 0 var(--s-2); border-radius: var(--r-xs); font-size: var(--t-caption-size); font-weight: 600; background: var(--c-success-weak); color: var(--c-success); vertical-align: middle; }
+  .item { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); min-height: var(--tap-min); padding: var(--s-3) 0; color: inherit; text-decoration: none; }
+  .item + .item { border-top: 1px solid var(--c-line); }
+  .item:active { background: var(--c-bg-canvas); }
+  .item b { display: block; font-size: var(--t5-size); line-height: var(--t5-lh); color: var(--c-text-strong); font-weight: 600; }
+  .item span { display: block; font-size: var(--t7-size); line-height: var(--t7-lh); color: var(--c-text-mute); }
+  .item i { flex: none; color: var(--c-text-placeholder); font-style: normal; font-size: var(--t5-size); }
+  .empty { text-align: center; color: var(--c-text-mute); padding: var(--s-8) var(--s-6); }
+  .back { display: inline-flex; align-items: center; min-height: var(--tap-min); color: var(--c-text-sub); text-decoration: none; margin-bottom: var(--s-2); }
+  .field { width: 100%; height: var(--h-input); border: 0; border-radius: var(--r-md); background: var(--c-bg-canvas); padding: 0 var(--s-4); font: 400 var(--t6-size)/1 var(--font); color: var(--c-text-strong); box-sizing: border-box; }
+  .field:focus { outline: 1.5px solid var(--c-primary); }
+  .err { color: var(--c-danger); font-size: var(--t7-size); margin-top: var(--s-2); min-height: 20px; }
+  .btn { display: block; width: 100%; height: var(--h-btn-xl); border: 0; border-radius: var(--r-lg); background: var(--c-primary); color: var(--c-text-on-primary); font: 600 var(--t5-size)/var(--h-btn-xl) var(--font); text-align: center; text-decoration: none; cursor: pointer; transition: transform var(--dur-fast) var(--ease), background var(--dur-fast); }
+  .btn:hover { background: var(--c-primary-hover); }
+  .btn:active { background: var(--c-primary-pressed); transform: scale(var(--press-scale)); }
+  .btn[disabled] { opacity: .4; }
+  .btn.weak { background: var(--c-primary-weak); color: var(--c-primary); }
+  .link { background: none; border: 0; color: var(--c-text-caption); font: 400 var(--t7-size)/1 var(--font); padding: var(--s-3) 0; cursor: pointer; }
+  .cta-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--z-bottom-cta); padding: var(--s-4) var(--s-5) calc(var(--s-4) + env(safe-area-inset-bottom)); background: var(--c-bg-canvas); }
+  .cta-bar .in { max-width: var(--w-reading); margin: 0 auto; }
+  .note { font-size: var(--t-caption-size); line-height: var(--t-caption-lh); color: var(--c-text-caption); margin: var(--s-6) 0 0; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<main class="page" id="app"><div class="empty">불러오는 중이에요…</div></main>
+<div class="cta-bar hidden" id="cta"><div class="in"><button class="btn" id="ctaBtn">제안서·계획서 보기</button></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+// 공개해도 되는 값: 주소와 publishable 키 (데이터는 로그인 + 접근 규칙(RLS)으로만 열린다)
+const SUPABASE_URL = "https://lonrdrataxpmejuzkifv.supabase.co";
+const SUPABASE_KEY = "sb_publishable_KX2tEEns7Vyvn1fYrFuqeQ_82aB4JdR";
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const DOW = ["일","월","화","수","목","금","토"];
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmtDate = s => { const d = new Date(s + "T00:00:00"); return `${d.getMonth()+1}월 ${d.getDate()}일 (${DOW[d.getDay()]})`; };
+const wait = '<span class="v wait">확인 중이에요</span>';
+const v = (x, cls="") => x ? `<span class="v ${cls}">${esc(x)}</span>` : wait;
+const row = (k, inner) => `<div class="row"><span class="k">${k}</span>${inner}</div>`;
+const app = document.getElementById("app"), cta = document.getElementById("cta"), ctaBtn = document.getElementById("ctaBtn");
+let EVENTS = [];
+
+function viewLogin(msg = "") {
+  cta.classList.add("hidden");
+  app.innerHTML = `<p class="from">아이덴티치에서 보내요</p>
+    <h1>협력업체 일정</h1>
+    <p class="lead">아이덴티치와 함께하는 업체만 볼 수 있어요. 등록된 이메일로 로그인 링크를 보내 드려요.</p>
+    <section class="card"><h2>이메일로 로그인</h2>
+      <input class="field" id="email" type="email" inputmode="email" autocomplete="email" placeholder="등록된 이메일">
+      <div class="err" id="err">${esc(msg)}</div>
+      <button class="btn" id="send">로그인 링크 받기</button>
+    </section>
+    <p class="note">등록되지 않은 이메일은 일정이 보이지 않아요. 문의는 아이덴티치로 해 주세요.</p>`;
+  document.getElementById("send").onclick = async () => {
+    const email = document.getElementById("email").value.trim().toLowerCase();
+    const err = document.getElementById("err"); err.textContent = "";
+    if (!/^\S+@\S+\.\S+$/.test(email)) { err.textContent = "이메일 주소를 확인해 주세요."; return; }
+    const b = document.getElementById("send"); b.disabled = true;
+    const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
+    b.disabled = false;
+    if (error) { err.textContent = "링크를 보내지 못했어요. 잠시 뒤에 다시 해 주세요."; return; }
+    app.innerHTML = `<p class="from">아이덴티치에서 보내요</p><h1>메일을 보냈어요</h1>
+      <p class="lead">${esc(email)} 로 온 링크를 눌러 주세요. 메일이 안 보이면 스팸함도 확인해 주세요.</p>
+      <button class="btn weak" id="again">다른 이메일로 하기</button>`;
+    document.getElementById("again").onclick = () => viewLogin();
+  };
+}
+
+async function loadEvents() {
+  const { data, error } = await sb.from("events").select("*").order("event_date", { ascending: true });
+  if (error) { EVENTS = null; return; }
+  EVENTS = data;
+}
+
+function viewList() {
+  cta.classList.add("hidden");
+  const head = `<p class="from">아이덴티치에서 보내요</p><h1>행사 일정</h1>`;
+  const out = `<button class="link" id="out">로그아웃</button>`;
+  if (!EVENTS) { app.innerHTML = head + `<div class="card empty">일정을 불러오지 못했어요.<br>다시 로그인해 주세요.</div>` + out; document.getElementById("out").onclick = logout; return; }
+  const body = EVENTS.length ? `<section class="card">${EVENTS.map(e => `
+      <a class="item" href="#${esc(e.id)}">
+        <div><b>${esc(e.name)} · ${esc(e.program)}</b><span class="num">${fmtDate(e.event_date)}${e.grade ? " · " + esc(e.grade) : ""}</span></div>
+        <div><span class="badge">${esc(e.status)}</span></div>
+      </a>`).join("")}</section>`
+    : `<div class="card empty">담당하신 행사가 아직 없어요.<br>등록된 이메일이 맞는지 확인해 주세요.</div>`;
+  app.innerHTML = head + `<p class="lead">담당하시는 행사만 보여요. 눌러서 해야 할 일을 확인해 주세요.</p>` + body + out;
+  document.getElementById("out").onclick = logout;
+}
+
+function viewDetail(e) {
+  const addr = e.address ? `<span class="v"><a href="https://map.naver.com/p/search/${encodeURIComponent(e.address)}">${esc(e.address)}</a></span>` : wait;
+  const t = [e.setup_time && `세팅 ${e.setup_time}`, e.start_time && `시작 ${e.start_time}`, e.end_time && `종료 ${e.end_time}`].filter(Boolean).join(" · ");
+  app.innerHTML = `<a class="back" href="#">← 목록</a>
+    <p class="from">${esc(e.program)}</p><h1>${esc(e.name)}</h1>
+    <p class="lead num">${fmtDate(e.event_date)} <span class="badge">${esc(e.status)}</span></p>
+    <section class="card"><h2>이번 행사 요약</h2>
+      ${row("날짜", `<span class="v num">${fmtDate(e.event_date)}</span>`)}
+      ${row("시간", t ? `<span class="v num">${esc(t)}</span>` : wait)}
+      ${row("대상", v(e.grade))}${row("인원", v(e.headcount, "num"))}
+      ${row("장소", v(e.place))}${row("주소", addr)}
+    </section>
+    <section class="card"><h2>준비와 진행</h2>
+      ${row("준비물", v(e.prep))}${row("진행 방식", v(e.notes))}${row("참고", v(e.remark))}
+    </section>
+    <section class="card"><h2>담당자 연락처</h2>
+      ${row("연락처", e.contact_phone ? `<span class="v num"><a href="tel:${esc(e.contact_phone)}">${esc(e.contact_phone)}</a></span>` : wait)}
+      ${row("이메일", e.contact_email ? `<span class="v"><a href="mailto:${esc(e.contact_email)}">${esc(e.contact_email)}</a></span>` : wait)}
+    </section>
+    <p class="note">회색으로 보이는 항목은 아직 정해지지 않았어요. 정해지면 이 화면에 바로 반영해요.</p>`;
+  if (e.plan_path) {
+    cta.classList.remove("hidden");
+    ctaBtn.onclick = async () => {
+      ctaBtn.disabled = true;
+      const { data, error } = await sb.storage.from("plans").createSignedUrl(e.plan_path, 120);
+      ctaBtn.disabled = false;
+      if (error || !data) { alert("계획서를 열지 못했어요. 잠시 뒤에 다시 해 주세요."); return; }
+      window.open(data.signedUrl, "_blank");
+    };
+  } else cta.classList.add("hidden");
+}
+
+async function logout() { await sb.auth.signOut(); viewLogin(); }
+
+function route() {
+  const e = EVENTS && EVENTS.find(x => x.id === location.hash.slice(1));
+  if (e) { viewDetail(e); window.scrollTo(0, 0); } else viewList();
+}
+
+async function start() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) { viewLogin(); return; }
+  await loadEvents(); route();
+}
+sb.auth.onAuthStateChange(async (ev, session) => {
+  if (ev === "SIGNED_IN" && session) { await loadEvents(); route(); }
+  if (ev === "SIGNED_OUT") viewLogin();
+});
+window.addEventListener("hashchange", route);
+start();
+</script>
+</body>
+</html>

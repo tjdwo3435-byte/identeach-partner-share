@@ -1,0 +1,152 @@
+/* ============================================================
+   디자인 1차 고정값 — tokens.css
+   토스 스타일(쉬움·선명함·친근함)을 참고한 "우리 것" 토큰.
+   색 하나(--c-primary)만 바꾸면 브랜드가 바뀝니다.
+   화면 만들 때는 아래 변수만 쓰고, 임의 HEX·px는 쓰지 않습니다.
+   ============================================================ */
+
+:root {
+  /* ---- 브랜드 (여기만 바꾸면 전체 적용) ---- */
+  --c-primary: #1d2087;
+  --c-primary-hover: #171a6e;
+  --c-primary-pressed: #12155a;
+  --c-primary-weak: #eeeff9;      /* 선택·강조 배경 */
+
+  /* ---- 글자색 ---- */
+  --c-text-strong: #191f28;       /* 제목·금액 (순수 검정 금지) */
+  --c-text-body: #333d4b;
+  --c-text-sub: #4e5968;
+  --c-text-mute: #6b7684;         /* 기본 설명 */
+  --c-text-caption: #8b95a1;      /* 날짜·보조 */
+  --c-text-placeholder: #b0b8c1;
+  --c-text-on-primary: #ffffff;
+
+  /* ---- 배경·선 ---- */
+  --c-bg: #ffffff;
+  --c-bg-canvas: #f2f4f6;         /* 모바일 기본 바탕, 카드가 위에 올라감 */
+  --c-bg-subtle: #f9fafb;         /* 웹 섹션 교차 배경 */
+  --c-line: #e5e8eb;
+  --c-line-strong: #d1d6db;
+  --c-dim: rgba(25, 31, 40, 0.48); /* 모달 뒤 어둡게 */
+
+  /* ---- 상태 ---- */
+  --c-danger: #f04452;
+  --c-danger-weak: #ffeeee;
+  --c-success: #03b26c;
+  --c-success-weak: #e5f8f0;
+  --c-warning: #fe9800;
+  --c-warning-weak: #fff4e5;
+
+  /* ---- 글꼴 ---- */
+  --font: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont,
+    "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
+
+  /* ---- 글자 크기 (크기 / 줄간격 / 굵기) ---- */
+  --t1-size: 30px; --t1-lh: 40px; --t1-w: 700;   /* 화면 대제목 */
+  --t2-size: 26px; --t2-lh: 35px; --t2-w: 700;   /* 핵심 질문·결과 제목 */
+  --t3-size: 22px; --t3-lh: 31px; --t3-w: 700;   /* 카드·섹션 제목 */
+  --t4-size: 20px; --t4-lh: 29px; --t4-w: 700;   /* 시트·다이얼로그 제목 */
+  --t5-size: 17px; --t5-lh: 25.5px; --t5-w: 600; /* 목록 메인글·버튼(큰) */
+  --t6-size: 15px; --t6-lh: 22.5px; --t6-w: 400; /* 기본 본문 */
+  --t7-size: 13px; --t7-lh: 19.5px; --t7-w: 400; /* 보조 설명 */
+  --t-caption-size: 12px; --t-caption-lh: 16px;  /* 안내·면책 */
+  --d1-size: 64px; --d1-lh: 78px; --d1-w: 800;   /* 웹 히어로 (웹 전용) */
+  --d2-size: 48px; --d2-lh: 60px; --d2-w: 700;   /* 웹 섹션 타이틀 (웹 전용) */
+
+  /* ---- 간격 (4px 단위) ---- */
+  --s-0: 0;
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;   /* 모바일 좌우 여백 */
+  --s-6: 24px;   /* 섹션 사이·카드 안 여백 */
+  --s-8: 32px;
+  --s-10: 40px;
+  --s-12: 48px;
+  --s-16: 64px;
+  --s-section-web: 96px; /* 웹 섹션 위아래 */
+
+  /* ---- 모서리 ---- */
+  --r-xs: 4px;    /* 배지 */
+  --r-sm: 8px;    /* 작은 칩·툴팁 */
+  --r-md: 12px;   /* 입력창·세그먼트 */
+  --r-lg: 16px;   /* 버튼·알림 배너 (표준) */
+  --r-xl: 24px;   /* 카드·다이얼로그 */
+  --r-2xl: 28px;  /* 바텀시트 윗모서리 */
+  --r-full: 9999px;
+
+  /* ---- 그림자 (떠 있는 것에만) ---- */
+  --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.06);
+  --shadow-md: 0 8px 24px rgba(25, 31, 40, 0.08);
+
+  /* ---- 크기 ---- */
+  --h-btn-sm: 32px;
+  --h-btn-md: 40px;
+  --h-btn-lg: 48px;
+  --h-btn-xl: 56px;   /* 화면 하단 주요 버튼 */
+  --h-input: 52px;
+  --tap-min: 44px;    /* 터치 최소 크기 */
+  --w-mobile: 375px;  /* 모바일 설계 기준 */
+  --w-content-web: 1140px;
+  --w-reading: 640px; /* 공유 링크 페이지 본문 폭 */
+
+  /* ---- 움직임 ---- */
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --dur-fast: 150ms;
+  --dur-mid: 250ms;
+  --dur-slow: 400ms;
+  --press-scale: 0.96;
+
+  /* ---- 층 ---- */
+  --z-sticky: 100;
+  --z-bottom-cta: 200;
+  --z-dropdown: 300;
+  --z-sheet: 500;
+  --z-modal: 700;
+  --z-toast: 900;
+}
+
+/* 다크 모드 (OS 설정 따라감, 필요 없으면 이 블록 삭제) */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --c-text-strong: #ffffff;
+    --c-text-body: #e4e6ea;
+    --c-text-sub: #c3c8ce;
+    --c-text-mute: #9ea5ae;
+    --c-text-caption: #7e858e;
+    --c-text-placeholder: #626870;
+    --c-bg: #171719;
+    --c-bg-canvas: #101012;
+    --c-bg-subtle: #1c1e22;
+    --c-line: #33373d;
+    --c-line-strong: #4a4f57;
+    --c-primary: #7f86f2;
+    --c-primary-hover: #6e76ee;
+    --c-primary-pressed: #5c64e8;
+    --c-primary-weak: #1c2331;
+    --c-danger-weak: #2a2023;
+    --c-success: #009169;
+    --c-success-weak: #1e2424;
+    --c-warning-weak: #242322;
+    --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.4);
+  }
+}
+
+/* ---- 기본 규칙 ---- */
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  font-family: var(--font);
+  font-size: var(--t6-size);
+  line-height: var(--t6-lh);
+  color: var(--c-text-body);
+  background: var(--c-bg);
+  word-break: keep-all;            /* 한글 단어 단위 줄바꿈 */
+  overflow-wrap: break-word;
+  -webkit-font-smoothing: antialiased;
+}
+.num { font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1; } /* 금액·날짜·수량 */
+:focus-visible { outline: 2px solid var(--c-primary); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
