@@ -44,10 +44,22 @@
   .cta-bar .in { max-width: var(--w-reading); margin: 0 auto; }
   .note { font-size: var(--t-caption-size); line-height: var(--t-caption-lh); color: var(--c-text-caption); margin: var(--s-6) 0 0; }
   .hidden { display: none; }
+  .viewer { position: fixed; inset: 0; z-index: var(--z-modal); background: var(--c-bg-canvas); display: flex; flex-direction: column; }
+  .viewer.hidden { display: none; }
+  .vbar { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); min-height: 56px; padding: 0 var(--s-5); background: var(--c-bg); border-bottom: 1px solid var(--c-line); }
+  .vbar b { font-size: var(--t5-size); color: var(--c-text-strong); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .vclose { flex: none; height: var(--h-btn-md); padding: 0 var(--s-4); border: 0; border-radius: var(--r-lg); background: var(--c-primary-weak); color: var(--c-primary); font: 600 var(--t6-size)/1 var(--font); cursor: pointer; }
+  .vbody { flex: 1; overflow: auto; -webkit-overflow-scrolling: touch; padding: var(--s-3); text-align: center; }
+  .vbody canvas { display: block; margin: 0 auto var(--s-3); background: #fff; border-radius: var(--r-sm); }
+  .vlink { color: var(--c-primary); }
 </style>
 </head>
 <body>
 <main class="page" id="app"><div class="empty">불러오는 중이에요…</div></main>
+<div class="viewer hidden" id="viewer">
+  <div class="vbar"><b id="viewerTitle">계획서</b><button class="vclose" id="viewerClose">닫기</button></div>
+  <div class="vbody" id="viewerBody"></div>
+</div>
 <div class="cta-bar hidden" id="cta"><div class="in"><button class="btn" id="ctaBtn">제안서·계획서 보기</button></div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -145,21 +157,58 @@ function viewDetail(e) {
     cta.classList.remove("hidden");
     ctaBtn.onclick = async () => {
       if (e.plan_url) { window.open(e.plan_url, "_blank", "noreferrer"); return; }
-      if (KEY) { window.open(`${SUPABASE_URL}/storage/v1/object/public/partner-plans/${KEY}/${encodeURIComponent(e.plan_path)}`, "_blank", "noreferrer"); return; }
+      if (KEY) { openViewer(`${SUPABASE_URL}/storage/v1/object/public/partner-plans/${KEY}/${encodeURIComponent(e.plan_path)}`, e.name + " 계획서"); return; }
       ctaBtn.disabled = true;
-      const { data, error } = await sb.storage.from("plans").createSignedUrl(e.plan_path, 120);
+      const { data, error } = await sb.storage.from("plans").createSignedUrl(e.plan_path, 600);
       ctaBtn.disabled = false;
-      if (error || !data) { alert("계획서를 열지 못했어요. 잠시 뒤에 다시 해 주세요."); return; }
-      window.open(data.signedUrl, "_blank");
+      if (error || !data) { openViewer(null, e.name + " 계획서"); return; }
+      openViewer(data.signedUrl, e.name + " 계획서");
     };
   } else cta.classList.add("hidden");
 }
 
 async function logout() { await sb.auth.signOut(); viewLogin(); }
 
+// ---- 화면 안 PDF 뷰어 (폰 종류와 상관없이 페이지 안에서 바로 보기) ----
+let pdfjsReady;
+function loadPdfJs() {
+  return pdfjsReady ??= new Promise((res, rej) => {
+    const s = document.createElement("script");
+    s.src = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
+    s.onload = () => { pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"; res(); };
+    s.onerror = rej; document.head.appendChild(s);
+  });
+}
+async function openViewer(url, title) {
+  const box = document.getElementById("viewer"), body = document.getElementById("viewerBody");
+  document.getElementById("viewerTitle").textContent = title || "계획서";
+  document.getElementById("viewerClose").onclick = () => { box.classList.add("hidden"); body.innerHTML = ""; document.body.style.overflow = ""; };
+  box.classList.remove("hidden"); document.body.style.overflow = "hidden";
+  const fail = () => { body.innerHTML = `<div class="empty">계획서를 열지 못했어요.${url ? `<br><a class="vlink" href="${esc(url)}" target="_blank" rel="noreferrer">새 창에서 열기</a>` : ""}</div>`; };
+  if (!url) { fail(); return; }
+  body.innerHTML = `<div class="empty">불러오는 중이에요…</div>`;
+  try {
+    await loadPdfJs();
+    const pdf = await pdfjsLib.getDocument({ url }).promise;
+    body.innerHTML = "";
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    for (let p = 1; p <= pdf.numPages; p++) {
+      const page = await pdf.getPage(p);
+      const w = Math.min(body.clientWidth - 24, 900);
+      const base = page.getViewport({ scale: 1 });
+      const vp = page.getViewport({ scale: (w / base.width) * dpr });
+      const c = document.createElement("canvas");
+      c.width = vp.width; c.height = vp.height; c.style.width = (vp.width / dpr) + "px"; c.style.height = (vp.height / dpr) + "px";
+      body.appendChild(c);
+      await page.render({ canvasContext: c.getContext("2d"), viewport: vp }).promise;
+    }
+  } catch (err) { fail(); }
+}
+
 function route() {
-  const e = EVENTS && EVENTS.find(x => x.id === location.hash.slice(1));
-  if (e) { viewDetail(e); window.scrollTo(0, 0); } else viewList();
+  const [id, sub] = location.hash.slice(1).split("/");
+  const e = EVENTS && EVENTS.find(x => x.id === id);
+  if (e) { viewDetail(e); window.scrollTo(0, 0); if (sub === "plan" && ctaBtn.onclick) ctaBtn.onclick(); } else viewList();
 }
 
 async function start() {
