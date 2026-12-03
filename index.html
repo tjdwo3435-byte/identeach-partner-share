@@ -141,9 +141,10 @@ function viewDetail(e) {
       ${row("이메일", e.contact_email ? `<span class="v"><a href="mailto:${esc(e.contact_email)}">${esc(e.contact_email)}</a></span>` : wait)}
     </section>
     <p class="note">회색으로 보이는 항목은 아직 정해지지 않았어요. 정해지면 이 화면에 바로 반영해요.</p>`;
-  if (e.plan_path) {
+  if (e.plan_url || e.plan_path) {
     cta.classList.remove("hidden");
     ctaBtn.onclick = async () => {
+      if (e.plan_url) { window.open(e.plan_url, "_blank", "noreferrer"); return; }
       if (KEY) { window.open(`${SUPABASE_URL}/storage/v1/object/public/partner-plans/${KEY}/${encodeURIComponent(e.plan_path)}`, "_blank", "noreferrer"); return; }
       ctaBtn.disabled = true;
       const { data, error } = await sb.storage.from("plans").createSignedUrl(e.plan_path, 120);
