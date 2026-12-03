@@ -44,6 +44,17 @@
   .cta-bar .in { max-width: var(--w-reading); margin: 0 auto; }
   .note { font-size: var(--t-caption-size); line-height: var(--t-caption-lh); color: var(--c-text-caption); margin: var(--s-6) 0 0; }
   .hidden { display: none; }
+  .chead { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--s-3); }
+  .chead h2 { margin: 0; }
+  .cnav { width: var(--tap-min); height: var(--tap-min); border: 0; border-radius: var(--r-full); background: var(--c-bg-canvas); color: var(--c-text-sub); font: 600 var(--t4-size)/1 var(--font); cursor: pointer; }
+  .cgrid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--s-1); }
+  .cw { text-align: center; color: var(--c-text-caption); font-size: var(--t-caption-size); line-height: var(--t-caption-lh); padding: var(--s-1) 0; }
+  .cd { min-height: 64px; border-radius: var(--r-sm); padding: var(--s-1) 2px; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; }
+  .cd.has { background: var(--c-bg-subtle); }
+  .cd .dn { font-size: var(--t7-size); line-height: 22px; color: var(--c-text-sub); }
+  .cd.sun .dn { color: var(--c-danger); }
+  .cd.today .dn { background: var(--c-primary); color: var(--c-text-on-primary); border-radius: var(--r-full); width: 22px; text-align: center; }
+  .ce { display: block; width: 100%; box-sizing: border-box; text-align: center; font-size: var(--t-caption-size); line-height: 24px; background: var(--c-primary-weak); color: var(--c-primary); font-weight: 600; border-radius: var(--r-xs); text-decoration: none; overflow: hidden; white-space: nowrap; }
   .viewer { position: fixed; inset: 0; z-index: var(--z-modal); background: var(--c-bg-canvas); display: flex; flex-direction: column; }
   .viewer.hidden { display: none; }
   .vbar { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); min-height: 56px; padding: 0 var(--s-5); background: var(--c-bg); border-bottom: 1px solid var(--c-line); }
@@ -117,19 +128,46 @@ async function loadEvents() {
   EVENTS = data;
 }
 
+let CAL = null;   // 달력에 보여 주는 달 {y, m}
+const shortName = n => n.replace(/(등)?학교$/, "");
+
 function viewList() {
   cta.classList.add("hidden");
   const head = `<p class="from">아이덴티치에서 보내요</p><h1>행사 일정</h1>`;
   const out = KEY ? "" : `<button class="link" id="out">로그아웃</button>`;
   const bindOut = () => { const o = document.getElementById("out"); if (o) o.onclick = logout; };
   if (!EVENTS) { app.innerHTML = head + `<div class="card empty">일정을 불러오지 못했어요.<br>${KEY ? "링크를 다시 확인해 주세요." : "다시 로그인해 주세요."}</div>` + out; bindOut(); return; }
-  const body = EVENTS.length ? `<section class="card">${EVENTS.map(e => `
+  if (!EVENTS.length) {
+    app.innerHTML = head + `<div class="card empty">담당하신 행사가 아직 없어요.<br>${KEY ? "링크를 다시 확인해 주세요." : "등록된 이메일이 맞는지 확인해 주세요."}</div>` + out; bindOut(); return;
+  }
+  if (!CAL) {
+    const today = new Date().toISOString().slice(0, 10);
+    const next = EVENTS.find(e => e.event_date >= today) || EVENTS[EVENTS.length - 1];
+    const d = new Date(next.event_date + "T00:00:00"); CAL = { y: d.getFullYear(), m: d.getMonth() };
+  }
+  const { y, m } = CAL;
+  const lead = new Date(y, m, 1).getDay(), days = new Date(y, m + 1, 0).getDate();
+  const todayD = new Date(), isThisMonth = todayD.getFullYear() === y && todayD.getMonth() === m;
+  const byDay = {}, monthEvents = [];
+  EVENTS.forEach(e => { const d = new Date(e.event_date + "T00:00:00"); if (d.getFullYear() === y && d.getMonth() === m) { (byDay[d.getDate()] ||= []).push(e); monthEvents.push(e); } });
+  let cells = "";
+  for (let i = 0; i < lead; i++) cells += `<div class="cd"></div>`;
+  for (let d = 1; d <= days; d++) {
+    const evs = byDay[d] || [], wd = (lead + d - 1) % 7;
+    cells += `<div class="cd${evs.length ? " has" : ""}${wd === 0 ? " sun" : ""}${isThisMonth && todayD.getDate() === d ? " today" : ""}"><span class="dn num">${d}</span>${evs.map(e => `<a class="ce" href="#${esc(e.id)}">${esc(shortName(e.name))}</a>`).join("")}</div>`;
+  }
+  const list = monthEvents.length ? monthEvents.map(e => `
       <a class="item" href="#${esc(e.id)}">
         <div><b>${esc(e.name)} · ${esc(e.program)}</b><span class="num">${fmtDate(e.event_date)}${e.grade ? " · " + esc(e.grade) : ""}</span></div>
         <div><span class="badge">${esc(e.status)}</span></div>
-      </a>`).join("")}</section>`
-    : `<div class="card empty">담당하신 행사가 아직 없어요.<br>등록된 이메일이 맞는지 확인해 주세요.</div>`;
-  app.innerHTML = head + `<p class="lead">담당하시는 행사만 보여요. 눌러서 해야 할 일을 확인해 주세요.</p>` + body + out;
+      </a>`).join("") : `<div class="empty">이번 달에는 행사가 없어요.</div>`;
+  app.innerHTML = head + `<p class="lead">달력에서 행사 이름을 눌러 해야 할 일을 확인해 주세요.</p>
+    <section class="card">
+      <div class="chead"><button class="cnav" data-d="-1" aria-label="이전 달">‹</button><h2>${y}년 ${m + 1}월</h2><button class="cnav" data-d="1" aria-label="다음 달">›</button></div>
+      <div class="cgrid">${["일","월","화","수","목","금","토"].map(w => `<div class="cw">${w}</div>`).join("")}${cells}</div>
+    </section>
+    <section class="card"><h2>${m + 1}월 행사</h2>${list}</section>` + out;
+  document.querySelectorAll(".cnav").forEach(b => b.onclick = () => { const n = new Date(y, m + Number(b.dataset.d), 1); CAL = { y: n.getFullYear(), m: n.getMonth() }; viewList(); });
   bindOut();
 }
 
