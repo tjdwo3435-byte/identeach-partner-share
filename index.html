@@ -44,6 +44,14 @@
   .cta-bar .in { max-width: var(--w-reading); margin: 0 auto; }
   .note { font-size: var(--t-caption-size); line-height: var(--t-caption-lh); color: var(--c-text-caption); margin: var(--s-6) 0 0; }
   .hidden { display: none; }
+  .area { height: 112px; padding: var(--s-3) var(--s-4); line-height: var(--t6-lh); resize: vertical; display: block; margin-bottom: var(--s-2); }
+  .memo { border-radius: var(--r-md); padding: var(--s-3) var(--s-4); margin-bottom: var(--s-2); background: var(--c-bg-canvas); }
+  .memo.admin { background: var(--c-primary-weak); }
+  .mhead { display: flex; align-items: center; gap: var(--s-2); font-size: var(--t7-size); color: var(--c-text-mute); }
+  .mhead b { color: var(--c-text-strong); font-weight: 600; }
+  .mdel { margin-left: auto; min-height: var(--tap-min); border: 0; background: none; color: var(--c-text-caption); font: 400 var(--t7-size)/1 var(--font); cursor: pointer; }
+  .memo p { margin: 2px 0 0; color: var(--c-text-strong); white-space: normal; word-break: keep-all; overflow-wrap: anywhere; }
+  .empty.small { padding: var(--s-4) 0; }
   .chead { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--s-3); }
   .chead h2 { margin: 0; }
   .cnav { width: var(--tap-min); height: var(--tap-min); border: 0; border-radius: var(--r-full); background: var(--c-bg-canvas); color: var(--c-text-sub); font: 600 var(--t4-size)/1 var(--font); cursor: pointer; }
@@ -190,7 +198,9 @@ function viewDetail(e) {
       ${row("연락처", e.contact_phone ? `<span class="v num"><a href="tel:${esc(e.contact_phone)}">${esc(e.contact_phone)}</a></span>` : wait)}
       ${row("이메일", e.contact_email ? `<span class="v"><a href="mailto:${esc(e.contact_email)}">${esc(e.contact_email)}</a></span>` : wait)}
     </section>
+    ${KEY ? `<section class="card" id="memoCard"></section>` : ""}
     <p class="note">회색으로 보이는 항목은 아직 정해지지 않았어요. 정해지면 이 화면에 바로 반영해요.</p>`;
+  if (KEY) loadMemos(e.id);
   if (e.plan_url || e.plan_path) {
     cta.classList.remove("hidden");
     ctaBtn.onclick = async () => {
@@ -203,6 +213,36 @@ function viewDetail(e) {
       openViewer(data.signedUrl, e.name + " 계획서");
     };
   } else cta.classList.add("hidden");
+}
+
+// ---- 행사별 메모 (비밀 링크로 들어온 업체만) ----
+const stamp = s => { const d = new Date(s); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
+async function loadMemos(eid) {
+  const card = document.getElementById("memoCard"); if (!card) return;
+  const { data, error } = await sb.rpc("partner_notes", { p_token: KEY, p_event_id: eid });
+  const notes = error ? [] : (data || []);
+  let saved = ""; try { saved = localStorage.getItem("memo_author") || ""; } catch (_) {}
+  card.innerHTML = `<h2>메모</h2>
+    <div>${notes.length ? notes.map(n => `<div class="memo ${n.side}"><div class="mhead"><b>${n.side === "admin" ? "아이덴티치" : esc(n.author || "남긴 메모")}</b><span class="num">${stamp(n.created_at)}</span>${n.side === "partner" ? `<button class="mdel" data-id="${esc(n.id)}">삭제</button>` : ""}</div><p>${esc(n.body).replace(/\n/g, "<br>")}</p></div>`).join("") : `<div class="empty small">아직 메모가 없어요.</div>`}</div>
+    <input class="field" id="memoAuthor" placeholder="이름 (비워도 돼요)" maxlength="40" value="${esc(saved)}" style="margin-bottom:8px">
+    <textarea class="field area" id="memoBody" maxlength="1000" placeholder="아이덴티치에 전할 내용을 적어 주세요 (1,000자까지)"></textarea>
+    <div class="err" id="memoErr"></div>
+    <button class="btn weak" id="memoSend">메모 보내기</button>`;
+  const err = document.getElementById("memoErr");
+  document.getElementById("memoSend").onclick = async () => {
+    const body = document.getElementById("memoBody").value.trim(), author = document.getElementById("memoAuthor").value.trim();
+    err.textContent = ""; if (!body) { err.textContent = "내용을 적어 주세요."; return; }
+    const b = document.getElementById("memoSend"); b.disabled = true;
+    const { data: r, error: er } = await sb.rpc("add_partner_note", { p_token: KEY, p_event_id: eid, p_author: author, p_body: body });
+    b.disabled = false;
+    if (er || !r || !r.ok) { err.textContent = r && r.error === "rate_limited" ? "잠시 뒤에 다시 보내 주세요." : "메모를 보내지 못했어요. 다시 해 주세요."; return; }
+    try { localStorage.setItem("memo_author", author); } catch (_) {}
+    loadMemos(eid);
+  };
+  card.querySelectorAll(".mdel").forEach(btn => btn.onclick = async () => {
+    if (btn.dataset.ask !== "1") { btn.dataset.ask = "1"; btn.textContent = "한 번 더 누르면 삭제"; setTimeout(() => { btn.dataset.ask = ""; btn.textContent = "삭제"; }, 3000); return; }
+    await sb.rpc("delete_partner_note", { p_token: KEY, p_note_id: btn.dataset.id }); loadMemos(eid);
+  });
 }
 
 async function logout() { await sb.auth.signOut(); viewLogin(); }
